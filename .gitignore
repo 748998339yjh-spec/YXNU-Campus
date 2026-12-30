@@ -1,0 +1,13 @@
+dist/
+node_modules/
+*.glb
+*.blend*
+*.mp4
+*.exe
+*.ppm
+*.log
+flight*.json
+camera*.txt
+YXNU-Campus-*.html
+.env*
+.DS_Store

@@ -1,0 +1,10 @@
+{
+  "name": "yxnu-campus",
+  "version": "16.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node --max-old-space-size=6000 build15.cjs",
+    "site": "node --max-old-space-size=6000 site.cjs",
+    "check": "node verify15.cjs && node clear16.cjs"
+  }
+}

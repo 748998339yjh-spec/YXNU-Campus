@@ -1,0 +1,162 @@
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>玉溪师范学院 · 山地校园 16</title>
+<style>*{box-sizing:border-box}body{margin:0;color:white;background:linear-gradient(#6ca8d7,#cfebf3 45%,#ebefe8 58%,#abb9a6);font:14px system-ui;overflow:hidden}canvas{width:100vw;height:100vh;cursor:grab;touch-action:none}header,footer,aside{position:fixed;left:25px;pointer-events:none;text-shadow:0 1px 5px #17211c}header{top:24px;border-left:3px solid #fed686;padding:10px 20px;background:linear-gradient(90deg,#142822cc,transparent)}strong{font-size:24px;letter-spacing:3px}small{font-size:12px;letter-spacing:2px}footer{bottom:23px;right:25px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}aside{top:23px;right:24px;left:auto;background:#152324bb;padding:10px 15px;border-radius:5px}nav{max-height:27vh;overflow:auto;pointer-events:auto;background:#162c28dd;padding:5px;border-radius:9px;display:flex;flex-wrap:wrap}button{font:inherit;color:white;border:0;background:transparent;padding:7px 8px;cursor:pointer;border-radius:6px}button.active,button:hover{background:#f8e6bc;color:#243b35}span{background:#162c28ce;padding:10px;border-radius:7px}#wait{position:fixed;top:50%;width:100%;text-align:center}@media(max-width:800px){aside,span{display:none}button{padding:6px}}body.clean>*:not(canvas){display:none!important}#wait{font-size:18px;text-shadow:0 1px 4px #092c35;background:#143329bb;padding:14px;transform:translateY(-50%)}@media(max-width:800px){header{left:12px;top:12px;padding:6px 10px}strong{font-size:19px}small{font-size:10px}footer{left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom))}nav{flex-wrap:nowrap;width:100%;overflow-x:auto;max-height:none}nav button{white-space:nowrap;padding:11px}aside{display:block;top:73px;left:12px;right:auto;padding:4px 7px;font-size:11px}} </style>
+<canvas id=c></canvas><header><strong>玉溪师范学院</strong><br><small>YUXI NORMAL UNIVERSITY　/　山地校园 · 非官方作品</small></header><aside>航拍时 　空格暂停　Esc 退出　/　室内为创作场景</aside><div id=wait>正在加载三维校园…</div><footer><nav id=nav></nav><span>左键旋转　右键平移　滚轮缩放　双击复位　H 隐藏界面</span></footer>
+<script>
+const c=document.querySelector('canvas'),g=c.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true}),wait=document.getElementById('wait')
+async function start(){
+if(!window.DecompressionStream)throw Error('请用新版浏览器打开')
+if(!g)throw Error('需要 WebGL 2')
+const raw=await new Response(new Blob([Uint8Array.from(atob('GZIPDATA'),i=>i.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+let prog=g.createProgram()
+for(let [type,code] of [[g.VERTEX_SHADER,`#version 300 es
+layout(location=0)in vec3 v;layout(location=1)in vec4 col;
+uniform vec2 flight;uniform vec3 target;uniform vec4 cam;uniform highp int pass;
+out vec3 rgb,pos,light;out float dep;
+void main(){
+pos=vec3(v.x,-v.z,v.y);rgb=col.xyz;
+light=vec3((pos.xy-vec2(-78.,145.)-pos.z*vec2(-.63,-.46))/665.,-pos.z/145.);
+if(pass==0){gl_Position=vec4(light,1.);return;}
+vec3 r=pos-target;float a=cam.x,b=cam.y;
+float u=dot(r.xy,vec2(cos(a),-sin(a))),v0=dot(r.xy,vec2(sin(a),cos(a)));
+dep=cam.z+v0*cos(b)-r.z*sin(b);
+float nearZ=.09+max(0.,cam.z-95.)*.09;float v1=r.z*cos(b)+v0*sin(b),co=cos(flight.x),si=sin(flight.x),f=flight.y>0.?1.32:1.85;gl_Position=vec4((u*co-v1*si)*f/cam.w,(u*si+v1*co)*f,((3000.+nearZ)*dep-6000.*nearZ)/(3000.-nearZ),dep);
+}`],[g.FRAGMENT_SHADER,`#version 300 es
+precision highp float;
+in vec3 rgb,pos,light;in float dep;uniform highp int pass;uniform highp sampler2DShadow sh;
+out vec4 frag;
+void main(){
+if(pass==0){frag=vec4(1.);return;}
+vec3 n=normalize(cross(dFdx(pos),dFdy(pos)));
+vec3 p=light*.5+.5;float lit=0.;
+for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)lit+=texture(sh,p+vec3(float(i)/4096.,float(j)/4096.,-.0016))/9.;
+float sun=max(0.,dot(n,normalize(vec3(-.63,-.46,1.))));
+vec3 result=rgb*(vec3(.56,.60,.66)+.13*n.z+lit*sun*vec3(.68,.61,.50));
+result*=.974+.052*fract(sin(dot(floor(pos*15.),vec3(4.37,7.91,1.73)))*714.21); if(rgb.b>rgb.r*1.6&&rgb.g>rgb.r*1.4&&abs(n.z)<.15)result+=vec3(.034,.049,.063)*(.7+.3*sin(pos.z*.74)); result*=.93+.07*clamp(n.z+1.,0.,1.);result=mix(result,vec3(.69,.82,.91),smoothstep(175.,1450.,dep)*.24);
+frag=vec4(pow(result,vec3(.4545)),1.);}`]]){
+let shader=g.createShader(type);g.shaderSource(shader,code);g.compileShader(shader);if(!g.getShaderParameter(shader,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(shader));g.attachShader(prog,shader)}
+g.linkProgram(prog);if(!g.getProgramParameter(prog,g.LINK_STATUS))throw Error(g.getProgramInfoLog(prog));g.useProgram(prog)
+let loc=s=>g.getUniformLocation(prog,s)
+g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,raw,g.STATIC_DRAW)
+g.vertexAttribPointer(0,3,g.FLOAT,false,16,0);g.vertexAttribPointer(1,4,g.UNSIGNED_BYTE,true,16,12);g.enableVertexAttribArray(0);g.enableVertexAttribArray(1);g.enable(g.DEPTH_TEST)
+let tex=g.createTexture(),t=g.TEXTURE_2D;g.bindTexture(t,tex);g.texStorage2D(t,1,g.DEPTH_COMPONENT24,4096,4096)
+for(let [k,v] of [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_COMPARE_MODE,g.COMPARE_REF_TO_TEXTURE],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(t,k,v)
+g.bindFramebuffer(g.FRAMEBUFFER,g.createFramebuffer());g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,t,tex,0);g.drawBuffers([g.NONE]);g.readBuffer(g.NONE)
+g.bindTexture(t,null);g.viewport(0,0,4096,4096);g.clear(g.DEPTH_BUFFER_BIT)
+let render=()=>g.drawArrays(g.TRIANGLES,0,raw.byteLength/16);render();g.bindFramebuffer(g.FRAMEBUFFER,null);g.bindTexture(t,tex);g.uniform1i(loc('pass'),1)
+let x,y,z,a,b,d,idx,move,scheduled=false
+function draw(){scheduled=false;g.viewport(0,0,c.width,c.height);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);g.uniform3f(loc('target'),x,y,z);g.uniform4f(loc('cam'),a,b,d,c.width/c.height);g.uniform2f(loc('flight'),bank,+flying);render();if(!flying)pins()}
+function request(){if(!scheduled)requestAnimationFrame(draw);scheduled=true}
+let presets=[["西门球场",-423,-177,2,0.94,0.37,43],["棕榈步道",-451,-151,3,0,-0.035,40],["西门入口",-511,-214,2.6,1.36,-0.018,20],["桥头",-451,-211,2,0,0.016,29],["山水西路",-404,-211,2,-1.57,-0.02,43],["音乐学院",-424,-144,6,0.18,-0.11,40],["西门台阶",-451,-105,11,0,-0.24,31],["北门",13.74881904241155,550.3284475717085,16,2.5315926535897932,-0.065,43],["工学院",56.846354038039394,558.4894816545092,23,2.911592653589793,0.055,73],["活动中心",-18.54354055591763,530.1987801235812,14,2.291592653589793,0.03,28],["上坡岔路",33.226312685827914,522.4604149649622,20,2.5315926535897932,-0.123,35],["双楼内院",97.62583462152469,533.3094506112171,23,3.0715926535897933,-0.19,32],["东北片区",39.94210951781272,519.8339966982912,20,2.211592653589793,0.65,224],["东门",318,-35,-18,-1.46,-0.121,37],["田径场",-175,-85,-4,-2.18,0.45,195],["龙马公寓",-135,446,38,2.5315926535897932,0.35,166],["教学楼群",-20,170,21,-0.55,0.52,250],["图书馆",124,-101,6,-1.12,0.49,176],["红塔",-75,-266,28,0.18,0.18,55],["西门俯瞰",-431,-176,2,0.59,0.94,216],["卫星图方向",-90,135,7,-1.5707963267948966,1.569,1010],["全校鸟瞰",-90,125,8,-0.54,0.95,1030],["场馆全貌",-108,-87,-5,-1.46,0.87,286],["主席台",-217,-119,-5,-2.242,0.15,44],["旗台步道",-130,-49,-5,0.9,0.22,48],["图书馆小路",-30,-51,-7,-1.46,0.21,89],["文学院至红塔",-393,-266,4,1.57,0.065,98],["品味苑",-240,202,15,-0.33,0.13,31],["事务中心",-223,264,18,-0.39,0.09,36],["滋味苑",-53,468,26,2.58,0.14,27],["龙马沿街",-77,477,24,2.8,0.46,153],["宿舍院落",-270,105,13,-0.35,1.35,155],["主席台校训",-223.03360609835727,-123.11712325435714,-5.77,-2.241592653589793,-0.058,19],["文学院校徽",-448,-285.4,13.1,3.141592653589793,-0.06,11],["双创校徽",-40.14082274995034,515.7140501698914,18,2.5315926535897932,-0.06,10],["活动中心校徽",-14.559873958710332,533.2270470276526,18,2.5315926535897932,-0.06,12],["东门外景",318,-35,-19,-1.46,0.05,63],["校训四楼",2.9982380729490075,132.48892102938174,35,-0.55,0.239,76]]
+let marks=[[22,-132,-84,1],[23,-217,-119,1],[24,-130,-49,1],[25,-30,-51,-1],[26,-393,-266,10],[27,-240,202,21],[28,-223,264,24],[29,-46,470,32],[30,-77,477,30],[31,-270,105,19],[0,-423,-177,9],[2,-511,-214,9.6],[3,-451,-211,9],[4,-404,-211,9],[5,-424,-144,13],[6,-451,-105,18],[7,13.74881904241155,550.3284475717085,23],[8,56.846354038039394,558.4894816545092,30],[9,-18.54354055591763,530.1987801235812,21],[10,33.226312685827914,522.4604149649622,27],[11,97.62583462152469,533.3094506112171,30],[13,318,-35,-11],[14,-175,-85,3],[15,-135,446,45],[16,-20,170,28],[17,124,-101,13],[18,-75,-266,45]].map(([i,X,Y,Z])=>{
+let el=document.createElement('button')
+el.style.cssText='position:fixed;transform:translate(-50%,-100%);background:#102723d9;color:white;padding:6px 10px;font-size:13px;box-shadow:0 2px 10px #132f2840;white-space:nowrap'
+el.innerHTML='<b style="color:#ff9959">●</b>　'+presets[i][0]
+el.onclick=()=>go(i);document.body.append(el);return {i,X,Y,Z,el}})
+function pins(){
+let occupied=[]
+for(let {i,X,Y,Z,el} of marks){
+el.hidden=true
+if(walking||!(idx===21||idx===22&&[23,24,25].includes(i)||idx===12&&i>=7&&i<12||idx===19&&i<7))continue
+let dx=X-x,dy=Y-y,dz=Z-z,v=dx*Math.sin(a)+dy*Math.cos(a),dep=d+v*Math.cos(b)-dz*Math.sin(b),s=.925*innerHeight/dep
+let U=innerWidth/2+s*(dx*Math.cos(a)-dy*Math.sin(a)),V=innerHeight/2-s*(dz*Math.cos(b)+v*Math.sin(b))
+if(dep<3||U<66||U>innerWidth-66||V<100||V>innerHeight-95||occupied.some(([u,v])=>Math.abs(u-U)<109&&Math.abs(v-V)<40))continue
+occupied.push([U,V]);el.style.left=U+'px';el.style.top=V+'px';el.hidden=false}}
+
+let walking=false,keys=new Set(),last=0,tiles,foot,mode=document.createElement('button')
+mode.textContent='步行 · F'
+mode.style.cssText='background:#ffe4aa;color:#143329;font-weight:bold'
+document.getElementById('nav').append(mode)
+let info=document.querySelector('footer span'),hint=info.textContent
+let positions=new Float32Array(raw)
+function groundMap(){
+ tiles=new Map()
+ for(let i=0;i<FORESTSTART;i+=12){
+ let x=positions[i],y=-positions[i+2],u=positions[i+4],v=-positions[i+6],p=positions[i+8],q=-positions[i+10]
+ if(Math.abs((u-x)*(q-y)-(p-x)*(v-y))<.016)continue
+ for(let l=Math.floor(Math.min(x,u,p)/4);l<=Math.floor(Math.max(x,u,p)/4);l++)
+ for(let j=Math.floor(Math.min(y,v,q)/4);j<=Math.floor(Math.max(y,v,q)/4);j++){
+ let id=l+j*1024;if(!tiles.has(id))tiles.set(id,[])
+ tiles.get(id).push(i)}
+ }}
+function floorAt(X,Y,old){
+ let h=-1000
+ for(let i of tiles.get(Math.floor(X/4)+Math.floor(Y/4)*1024)||[]){
+ let x=positions[i],y=-positions[i+2],u=positions[i+4]-x,v=-positions[i+6]-y,p=positions[i+8]-x,q=-positions[i+10]-y
+ let det=u*q-p*v,m=((X-x)*q-(Y-y)*p)/det,n=((Y-y)*u-(X-x)*v)/det
+ if(m<-.0001||n<-.0001||m+n>1.0001)continue
+ let t=(1-m-n)*positions[i+1]+m*positions[i+5]+n*positions[i+9]
+ if(t<old+.39&&t>h)h=t}
+ return h}
+let starts=[[-449,-191,0.27,1.07],[-451,-191,0.27,0],[-531,-222,0.24,1.25],[-451,-240,0.54,0],[-361,-211,0.33,-1.57],[-430,-184,0.26,0.18],[-451,-136,0.27,0],[-5.561200387870301,583.1936746301382,11.16,2.5315926535897932],[19.92719450995005,597.3478869195158,11.16,2.5315926535897932],[-21.31970998789601,542.8988936382293,8.56,2.5315926535897932],[15.634895635847508,552.8666979698554,12.32,2.5315926535897932],[74.61410682506786,545.2869455004575,17.27,3.0715926535897933],[9.333353574742214,561.8828261661557,11.8,2.5315926535897932],[330,-32,-23.65,-1.46],[-175,-85,-9.6,2.47],[-150,468,11,2.5315926535897932],[-3,142,18.3,-0.55],[141,-99,-4.7,-1.5],[-75,-278,15.25,0],[-451,-202,0.27,0],[0,12,0.34,0],[0,12,0.34,0],[-175,-85,-9.6,-2.24],[-186,-94,-9.6,-2.24],[-155,-69,-9.6,0.9],[85,-61,-5.1,-1.46],[-493,-269,0.26,1.57],[-238,195,8.2,-0.33],[-221,258,11.17,-0.39],[-55,484,16.3,2.53],[-88,527,11.16,2.53],[-310,95,6.3,1.6],[-186,-94,-9.6,-2.24],[-449,-266,1,3.141592653589793],[-21.31970998789601,542.8988936382293,8.56,2.5315926535897932],[-21.31970998789601,542.8988936382293,8.56,2.5315926535897932],[330,-32,-23.65,-1.46],[-3,142,18.3,-0.55]]
+function blocked(x,y){
+ let d=Math.abs(x+451)
+ if(y>=-200&&y< -122){
+ if(Math.abs(d-5.2)<.57&&(Math.abs(y+194-8*Math.round((y+194)/8))<1.58||Math.abs(y+198-8*Math.round((y+198)/8))<.47))return true
+ }
+ return false}
+function toggle(){
+ if(walking){go(idx);return}
+ if(!tiles)groundMap()
+ ;[x,y,foot,a]=starts[idx];let h=floorAt(x,y,foot)
+ if(h>-40)foot=h
+ z=foot+1.67;b=-.06;d=0;walking=true;c.tabIndex=0;c.focus();last=performance.now()
+ mode.textContent='退出 · F'; info.textContent='WASD 行走　Shift 加速　拖动看向　Esc 退出'
+ requestAnimationFrame(step);request()}
+mode.onclick=toggle
+function step(t){
+ if(!walking)return
+ let dt=Math.min(.05,(t-last)*.001);last=t
+ let f=+keys.has('KeyW')-keys.has('KeyS'),r=+keys.has('KeyD')-keys.has('KeyA')
+ if(f||r){
+ let len=dt*(keys.has('ShiftLeft')?6.8:3.25)/Math.hypot(f,r)
+ let u=x+len*(f*Math.sin(a)+r*Math.cos(a)),v=y+len*(f*Math.cos(a)-r*Math.sin(a))
+ let h=floorAt(u,v,foot)
+ if(h>foot-.65&&!blocked(u,v)){x=u;y=v;foot=h}
+ request()}
+ let diff=foot+1.67-z;if(Math.abs(diff)>.001){z+=diff*Math.min(1,dt*14);request()}
+ requestAnimationFrame(step)}
+const frames=CAMERA_FRAMES
+let seal=new Image()
+seal.src='data:image/png;base64,SEAL14';seal.style.cssText='position:fixed;left:50%;top:50%;width:28vh;transform:translate(-50%,-50%);opacity:0;pointer-events:none';document.body.append(seal)
+let bank=0,flying=false,paused=false,epoch=0,frameNo=0,back=0
+let play=document.createElement('button')
+play.textContent='▶ 一镜到底 · P'
+play.style.cssText='background:#ffdc90;color:#143738;font-weight:bold'
+document.getElementById('nav').prepend(play)
+function seek(n){frameNo=Math.min(frames.length-1,Math.max(0,n));[x,y,z,a,b,bank]=frames[frameNo];seal.style.opacity=.78*Math.max(0,Math.min(1,(frameNo-2520)/90));d=0;request()}
+function stop(){seal.style.opacity=0;flying=false;paused=false;bank=0;document.body.classList.remove('clean');go(back)}
+function run(t){
+ if(!flying||paused)return
+ let n=Math.floor((t-epoch)*.03)
+ if(n>=frames.length){seek(frames.length-1);paused=true;return}
+ seek(n);requestAnimationFrame(run)}
+function fly(n=0){if(!flying){back=idx;leave();flying=true;document.body.classList.add('clean')}
+ paused=false;epoch=performance.now()-n*1000/30;seek(n);requestAnimationFrame(run)}
+play.onclick=()=>fly()
+window.onkeydown=e=>{
+ if(e.repeat)return
+ if(e.code==='KeyP'){if(flying)stop();else fly();return}
+ if(flying){e.preventDefault()
+ if(e.code==='Escape')stop()
+ if(e.code==='Space'){if(paused)fly(frameNo);else {paused=true;}}
+ if(e.code==='ArrowRight'||e.code==='ArrowLeft'){paused=true;seek(frameNo+(e.code==='ArrowRight'?1:-1))}
+
+ return}
+if(e.repeat)return;if(e.code==='KeyH'){document.body.classList.toggle('clean');return}if(e.code==='KeyF'||(walking&&e.code==='Escape'))toggle();else keys.add(e.code)}
+window.onkeyup=e=>keys.delete(e.code);onblur=()=>keys.clear()
+function leave(){walking=false;keys.clear();mode.textContent='步行 · F';info.textContent=hint}
+
+
+presets.push(['教师公寓',-258,-140,4,-2.24,.55,116],['风雨馆',-282,-337,10,-1.42,.51,128],['田径场西侧',-256,-199,2,-1.57,1.23,245]);
+function go(i){leave();idx=i;[,x,y,z,a,b,d]=presets[i];[...document.querySelectorAll('nav button')].forEach((el,k)=>el.classList.toggle('active',k===i+2));request()}
+presets.forEach(([name],i)=>{let el=document.createElement('button');el.textContent=name;el.onclick=()=>go(i);document.getElementById('nav').append(el)})
+const fingers=new Map()
+function pinch(){const [p,q]=[...fingers.values()];return Math.max(1,Math.hypot(p[0]-q[0],p[1]-q[1]))}
+c.oncontextmenu=e=>e.preventDefault();c.onpointerdown=e=>{if(flying)return;fingers.set(e.pointerId,[e.clientX,e.clientY]);move=[e.clientX,e.clientY,e.button];c.setPointerCapture(e.pointerId)}
+c.onpointerup=c.onpointercancel=e=>{fingers.delete(e.pointerId);move=fingers.size?[...fingers.values().next().value,0]:null}
+c.onpointermove=e=>{if(!move||!fingers.has(e.pointerId))return;if(fingers.size===2){let before=pinch();fingers.set(e.pointerId,[e.clientX,e.clientY]);if(!walking)d=Math.max(2,Math.min(1750,d*before/pinch()));request();return}fingers.set(e.pointerId,[e.clientX,e.clientY]);let u=e.clientX-move[0],v=e.clientY-move[1];move[0]+=u;move[1]+=v;if(walking){a-=u*.003;b=Math.min(1.34,Math.max(-1.34,b-v*.003))}else if(move[2]||e.shiftKey){let s=d/innerHeight;x+=(-u*Math.cos(a)+v*Math.sin(a))*s;y+=(u*Math.sin(a)+v*Math.cos(a))*s}else{a-=u*.005;b=Math.max(-.42,Math.min(1.56,b+v*.005))}request()}
+c.onwheel=e=>{if(walking||flying)return;d=Math.max(2,Math.min(1750,d*Math.exp(.0005*e.deltaY)));request()};c.ondblclick=()=>flying?stop():go(idx)
+onresize=()=>{let r=Math.min(1.25,devicePixelRatio);c.width=innerWidth*r;c.height=innerHeight*r;request()};onresize();go(location.hash==="#west"?presets.length-1:innerWidth<700?21:37);wait.remove()
+}
+start().catch(e=>wait.textContent=e.message)
+</script></html>
